@@ -1,28 +1,20 @@
+import { getProductById } from "../api/products.js";
+import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
+  const {
+    data: product,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["products", id], // the cache "address" for this data
+    queryFn: () => getProductById(id), // how to fetch it (must throw on failure)
+  });
 
-  const [product, setProduct] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetch(`http://localhost:5174/api/products/${id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setProduct(data);
-      })
-      .catch((err) => {
-        setError(err);
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  }, [id]);
-
-  if (isLoading) return <p className="p-6 text-slate-600">Loading products…</p>;
+  if (isLoading)
+    return <p className="p-6 text-slate-600">Loading product...</p>;
   if (error) return <p className="p-6 text-red-600">Error: {error.message}</p>;
 
   return (
