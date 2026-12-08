@@ -1,9 +1,13 @@
 import { getProductById } from "../api/products.js";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
+import { useCart } from "../context/CartContext.jsx";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
+  // Pull dispatch out of the cart context, so we can send actions to cartReducer.
+  // Hooks must be called before any early return (the loading/error checks below).
+  const { dispatch } = useCart();
   const {
     data: product,
     isLoading,
@@ -29,6 +33,15 @@ export default function ProductDetailPage() {
       <p className="mt-2 font-semibold text-slate-900">
         ${product.price.toFixed(2)}
       </p>
+      <button
+        type="button"
+        // Arrow function so dispatch only runs on click, not on every render.
+        // The action object is exactly what cartReducer's ADD_ITEM case reads.
+        onClick={() => dispatch({ type: "ADD_ITEM", product: product })}
+        className="mt-4 rounded bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700"
+      >
+        Add to cart
+      </button>
     </div>
   );
 }
