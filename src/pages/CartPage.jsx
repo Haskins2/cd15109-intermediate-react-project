@@ -1,4 +1,4 @@
-import { useCart } from "../context/CartContext.jsx";
+import { useCart } from "../context/useCart.js";
 import { Link } from "react-router-dom";
 
 export default function CartPage() {
@@ -55,9 +55,10 @@ export default function CartPage() {
                     quantity: item.quantity - 1,
                   })
                 }
+                aria-label={`Decrease quantity of ${item.title}`}
                 className="h-8 w-8 rounded border border-slate-300 hover:bg-slate-100"
               >
-                -
+                −
               </button>
               <span className="w-6 text-center">{item.quantity}</span>
               <button
@@ -69,6 +70,7 @@ export default function CartPage() {
                     quantity: item.quantity + 1,
                   })
                 }
+                aria-label={`Increase quantity of ${item.title}`}
                 className="h-8 w-8 rounded border border-slate-300 hover:bg-slate-100"
               >
                 +
@@ -76,6 +78,7 @@ export default function CartPage() {
               <button
                 type="button"
                 onClick={() => dispatch({ type: "REMOVE_ITEM", product: item })}
+                aria-label={`Remove ${item.title} from cart`}
                 className="ml-4 text-sm text-red-600 hover:underline"
               >
                 Remove
@@ -98,6 +101,16 @@ export default function CartPage() {
           Clear cart
         </button>
         <p className="text-xl font-bold">Total: ${total.toFixed(2)}</p>
+      </div>
+
+      <div className="mt-6 text-right">
+        {/* Checkout is a protected route: logged-out users go via /login. */}
+        <Link
+          to="/checkout"
+          className="inline-block rounded bg-green-600 px-6 py-2 font-semibold text-white hover:bg-green-700"
+        >
+          Proceed to checkout
+        </Link>
       </div>
     </div>
   );

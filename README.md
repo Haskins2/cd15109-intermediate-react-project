@@ -1,225 +1,110 @@
-# React Retail (Starter Project)
+# React Retail
 
-This project is the starting point for building your **React Retail** capstone application in the **Intermediate React** course.
+A small e-commerce storefront built for the Udacity **Intermediate React** capstone. Browse products, view details, manage a cart, log in, check out and get an order confirmation. Products and orders come from a mock Express API.
 
-The starter code gives you:
+## Features
 
-- A minimal React app created with Vite
-- A mock API server that returns a list of products
-- A simple grid view that renders products on the page using basic `fetch`
+- **Product catalog** (`/`) and **product detail** (`/products/:id`), loaded with React Query through `useProducts` / `useProduct` hooks. Each page shows a spinner while loading, a clear error with a **Try again** button (refetch) if the request fails, and an empty state when there are no products. Unknown product IDs show a "Product not found" message.
+- **Cart** (`/cart`): add items, change quantities with + / −, remove items, clear the cart, and see a running total. A badge in the navbar shows the item count. The cart is saved to `localStorage`, so it survives a page refresh.
+- **Login** (`/login`): mock authentication with a demo account. The login is kept in `sessionStorage` (it lasts until the tab is closed).
+- **Protected routes**: `/checkout` and `/order-confirmation` require login. Logged-out users are sent to `/login?returnTo=...` and brought back afterwards.
+- **Checkout** (`/checkout`): order summary plus a validated customer form (name, email, address). Submits to `POST /api/orders` with a React Query mutation, disables the button while sending, and shows API errors.
+- **Order confirmation** (`/order-confirmation`): order number, items, total and shipping details. The cart is cleared after a successful order.
+- **404 page** for unknown URLs.
 
-Everything else (routing, cart behavior, auth, React Query, checkout flow, tests, etc.) is up to you to design and implement.
+## Demo login
 
----
+| Email              | Password   |
+| ------------------ | ---------- |
+| `demo@example.com` | `password` |
 
-## 1. Prerequisites
+## Getting started
 
-Before you begin, make sure you have:
-
-- **Node.js 18+** installed
-- **npm** (comes with Node)
-
-You can check your versions with:
-
-```bash
-node -v
-npm -v
-```
-
----
-
-## 2. Getting Started
-
-1. **Install dependencies**
-
-   From the root of the starter project:
-
-   ```bash
-   npm install
-   ```
-
-2. **Start the mock API server**
-
-   The project includes a small Express server that serves product data and accepts orders.  
-   In one terminal:
-
-   ```bash
-   npm run dev:api
-   ```
-
-   By default, this starts the API on:
-
-   ```text
-   http://localhost:5174
-   ```
-
-3. **Start the React app**
-
-   In **another** terminal:
-
-   ```bash
-   npm run dev
-   ```
-
-   Vite will print a local development URL, usually:
-
-   ```text
-   http://localhost:5173
-   ```
-
-4. **View the starter app**
-
-   Open the Vite URL in your browser. You should see:
-
-   - A simple page titled **React Retail**
-   - A grid of products (title, category, price, and image)
-
-This is your baseline. From here, you will evolve this simple view into a full-featured capstone project.
-
----
-
-## 3. Mock API Overview
-
-The mock API lives in `api/server.js` and is started with:
+Requires **Node.js 18+** and npm.
 
 ```bash
-npm run dev:api
+npm install
 ```
 
-You do **not** need to modify this file for the project, but you should know what endpoints are available.
+Run the mock API and the React app in two terminals:
 
-All endpoints are prefixed with `/api`:
-
-### `GET /api/products`
-
-Returns an array of products. Each product looks roughly like:
-
-```json
-{
-  "id": 1,
-  "title": "React Retail T-Shirt",
-  "price": 19.99,
-  "description": "A comfy tee for frontend devs.",
-  "image": "https://placehold.co/300x200?text=React+Retail+T-Shirt",
-  "category": "Apparel"
-}
+```bash
+npm run dev:api   # mock API on http://localhost:5174
+npm run dev       # React app on http://localhost:5173
 ```
 
-### `GET /api/products/:id`
+Open http://localhost:5173.
 
-Returns a single product by its numeric ID.
+## Scripts
 
-- Responds with `404` if the product is not found.
+| Command           | What it does                        |
+| ----------------- | ----------------------------------- |
+| `npm run dev`     | Start the Vite dev server           |
+| `npm run dev:api` | Start the mock Express API          |
+| `npm test`        | Run all tests once (Vitest)         |
+| `npm run lint`    | Run ESLint                          |
+| `npm run build`   | Production build into `dist/`       |
+| `npm run preview` | Serve the production build locally  |
 
-### `POST /api/orders`
+## Tests
 
-Accepts an order payload and returns a created order object.
+Tests use **Vitest**, **React Testing Library**, **user-event** and **jsdom**. They live in `src/test/`:
 
-Example request body:
+- **Unit tests**
+  - `cartReducer.test.js`: every cart action (add, increment, remove, update quantity, update to 0, clear, unknown action) and a check that state is never mutated.
+  - `helpers.test.js`: auth reducer, cart total helpers and checkout form validation.
+- **Integration tests** (render the real routes and providers, with `fetch` mocked)
+  - `AddToCart.test.jsx`: products load on the home page; adding a product from its detail page updates the navbar badge and the cart page; changing quantity and removing items.
+  - `AsyncStates.test.jsx`: a failed product request shows an error and **Try again** refetches; an empty product list shows the empty state; an unknown product shows "Product not found".
+  - `Checkout.test.jsx`: checkout redirects to login; a wrong password shows an error; logging in returns to checkout; empty-form validation; placing an order sends the right request body, shows the confirmation and clears the cart; `/order-confirmation` is protected.
 
-```json
-{
-  "items": [
-    { "id": 1, "title": "React Retail T-Shirt", "price": 19.99, "quantity": 2 }
-  ],
-  "customer": {
-    "name": "Jane Doe",
-    "email": "jane@example.com",
-    "address": "123 Main St"
-  }
-}
+## Project structure
+
+```text
+api/                      Mock Express API (products + orders, in memory)
+src/
+  App.jsx                 Providers: QueryClient → Auth → Cart → BrowserRouter
+  AppRoutes.jsx           Navbar + route table (shared by the app and the tests)
+  api/
+    products.js           getProducts, getProductById
+    orders.js             submitOrder
+  context/
+    cartReducer.js        Pure cart reducer
+    CartContext.jsx       CartProvider (useReducer + localStorage)
+    useCart.js            CartContext + useCart hook
+    authReducer.js        Pure auth reducer
+    AuthContext.jsx       AuthProvider (mock login, sessionStorage)
+    useAuth.js            AuthContext + useAuth hook
+  hooks/
+    useProducts.js        useProducts, useProduct (React Query)
+  components/
+    Navbar.jsx            Links, cart badge, login/logout
+    LoadingState.jsx      Spinner + message
+    ErrorState.jsx        Error message + optional Try again button
+    ProductCard.jsx       Product tile on the catalog
+    ProtectedRoute.jsx    Redirects to /login?returnTo=... when logged out
+  pages/                  ProductsPage, ProductDetailPage, CartPage, LoginPage,
+                          CheckoutPage, OrderConfirmationPage, NotFoundPage
+  utils/
+    cartTotals.js         getCartTotal, getItemCount, formatPrice
+    validateCheckout.js   Checkout form validation
+  test/                   Test setup, helpers and test files
 ```
 
-Example response:
+## Design decisions
 
-```json
-{
-  "id": 1,
-  "items": [...],
-  "customer": { ... },
-  "status": "confirmed",
-  "createdAt": "2025-01-01T00:00:00.000Z"
-}
-```
+- **Server state vs client state.** Products and orders are *server state*, so they are handled by React Query (`useQuery` for reading, `useMutation` for placing an order), which takes care of caching and loading/error states. The cart and login are *client state*: they only exist in the browser, so they live in React Context with `useReducer`.
+- **Reducers in their own files.** `cartReducer` and `authReducer` are pure functions with no React code, which makes them easy to unit test and keeps the update logic in one place. The reducers always return new arrays/objects instead of mutating state.
+- **`localStorage` for the cart, `sessionStorage` for login.** A shopper expects their cart to still be there tomorrow, but a login should not outlive the browser tab.
+- **Derived values aren't stored.** The cart total and item count are calculated from the cart on each render, so they can never get out of sync with it.
+- **Safe redirects.** The login page only follows `returnTo` values that are paths inside this app, to avoid an open redirect.
 
-The API is purely in-memory—orders are **not** persisted between runs.
+## Mock API
 
----
+| Method | Endpoint            | Description                                  |
+| ------ | ------------------- | -------------------------------------------- |
+| GET    | `/api/products`     | All products                                 |
+| GET    | `/api/products/:id` | One product (`404` if not found)             |
+| POST   | `/api/orders`       | Create an order (`400` if `items` is empty)  |
 
-## 4. What the Starter Code Includes
-
-At a high level, the starter code provides:
-
-- A minimal React app (`src/main.jsx`, `src/App.jsx`)
-- Basic styling with Tailwind CSS (`src/index.css`)
-- A working **product grid** that:
-  - Calls `http://localhost:5174/api/products` with `fetch`
-  - Displays the products in a simple layout
-
-The starter does **not** include:
-
-- Routing (`react-router-dom`)
-- Global state management for a cart or auth
-- React Query hooks or configuration
-- Auth logic or protected routes
-- Cart page, product detail page, or checkout page
-- Any tests (unit or integration)
-
-You will add all of these as part of the project.
-
----
-
-## 5. Your Tasks (High-Level)
-
-Using this starter, you will build out a complete React Retail experience. At a high level, you will:
-
-1. **Design and implement the app structure**
-
-   - Add routing (e.g., catalog, product detail, cart, checkout, login).
-   - Decide how to organize your components and pages.
-
-2. **Handle server state**
-
-   - Move beyond a simple `fetch` call.
-   - Use tools such as **React Query** to manage products and orders as server state.
-   - Handle loading and error states appropriately.
-
-3. **Implement cart functionality**
-
-   - Allow users to add items to a cart, update quantities, and remove items.
-   - Keep cart state consistent across the app (e.g., via React Context and/or other global state patterns).
-
-4. **Implement authentication and protected routes**
-
-   - Add a basic login flow (no real backend auth required).
-   - Track whether a user is “logged in.”
-   - Protect the checkout route so only logged-in users can access it.
-
-5. **Implement the checkout flow**
-
-   - Create a checkout page that:
-     - Shows the items in the cart and a summary.
-     - Collects basic customer information.
-     - Submits an order to `POST /api/orders`.
-   - Show a confirmation view when an order is successfully placed.
-
-6. **Add testing**
-
-   - Add at least one **unit test** (e.g., for cart logic or a utility function).
-   - Add at least one **integration test** (e.g., simulating an “add to cart” flow).
-
-7. **Refine the UI**
-   - Improve styling and layout as needed.
-   - Make thoughtful UX decisions that match the project requirements and rubric.
-
-Refer to the course content and project rubric for detailed requirements and expectations.
-
----
-
-## 6. Notes
-
-- You are free to choose your own file and folder structure.
-- The starter code is intentionally minimal to give you room to design your own solution.
-- The provided mock API is intended to help you focus on the **React** side of the project. You do not need to build or host your own backend.
-
-Good luck, and have fun building your React Retail application!
+Orders are kept in memory and are lost when the API server restarts.
